@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     options {
-        timestampsSelect-String -Path jenkinsfile -Pattern "skipDefaultCheckout"()
+        timestamps()
         skipDefaultCheckout()
     }
 
@@ -56,7 +56,7 @@ pipeline {
                 keepAll: true,
                 reportDir: 'reports',
                 reportFiles: 'index.html',
-                reportName: 'Playwright HTML Reports'
+                reportName: 'Playwright HTML Report'
             ])
         }
     }
