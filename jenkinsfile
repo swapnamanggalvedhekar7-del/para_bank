@@ -8,12 +8,13 @@ pipeline {
 
     parameters {
         choice(name: 'TEST_SUITE', choices: ['web', 'data-driven'], description: 'Select the tests to run')
-        choice(name: 'BROWSER', choices: ['chromium', 'firefox', 'webkit'], description: 'Select the browser')
+        choice(name: 'BROWSER', choices: ['chromium', 'firefox', 'webkit', 'all'], description: 'Select the browser')
         choice(name: 'MODE', choices: ['headless', 'headed'], description: 'Run headless or headed')
     }
 
     environment {
         CI = '1'
+        PLAYWRIGHT_BROWSERS_PATH = 'C:\\ProgramData\\Jenkins\\ms-playwright'
     }
 
     stages {
@@ -33,7 +34,10 @@ pipeline {
         }
         stage('Install Playwright browser') {
             steps {
-                powershell "./venv/Scripts/python.exe -m playwright install ${params.BROWSER}"
+                script {
+                    def names = params.BROWSER == 'all' ? 'chromium firefox webkit' : params.BROWSER
+                    powershell "./venv/Scripts/python.exe -m playwright install ${names}"
+                }
             }
         }
         stage('Run Playwright tests') {
@@ -41,8 +45,9 @@ pipeline {
                 script {
                     def suite = params.TEST_SUITE == 'data-driven' ? 'para_bank -k update_contact' : 'para_bank'
                     def modeFlag = params.MODE == 'headed' ? '--headed' : ''
+                    def browserFlags = params.BROWSER == 'all' ? '--browser chromium --browser firefox --browser webkit' : "--browser ${params.BROWSER}"
 
-                    powershell "./venv/Scripts/python.exe -m pytest ${suite} --browser ${params.BROWSER} ${modeFlag} --html=reports/index.html --self-contained-html"
+                    powershell "./venv/Scripts/python.exe -m pytest ${suite} ${browserFlags} ${modeFlag} --html=reports/index.html --self-contained-html"
                 }
             }
         }
