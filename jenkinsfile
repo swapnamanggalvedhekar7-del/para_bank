@@ -1,0 +1,57 @@
+pipeline {
+    agent any
+
+    options { timestamps() }
+
+    parameters {
+        choice(name: 'TEST_SUITE', choices: ['web', 'data-driven'], description: 'Select the tests to run')
+        choice(name: 'BROWSER', choices: ['chromium', 'firefox', 'webkit'], description: 'Select the browser')
+        choice(name: 'MODE', choices: ['headless', 'headed'], description: 'Run headless or headed')
+    }
+
+    environment {
+        CI = '1'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+        stage('Install dependencies') {
+            steps {
+                powershell 'python -m venv venv'
+                powershell './venv/Scripts/python.exe -m pip install -r requirements.txt'
+            }
+        }
+        stage('Install Playwright browser') {
+            steps {
+                powershell "./venv/Scripts/python.exe -m playwright install ${params.BROWSER}"
+            }
+        }
+        stage('Run Playwright tests') {
+            steps {
+                script {
+                    def suite = params.TEST_SUITE == 'data-driven' ? 'para_bank -k update_contact' : 'para_bank'
+                    def modeFlag = params.MODE == 'headed' ? '--headed' : ''
+
+                    powershell "./venv/Scripts/python.exe -m pytest ${suite} --browser ${params.BROWSER} ${modeFlag} --html=reports/index.html --self-contained-html"
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            publishHTML([
+                allowMissing: true,
+                alwaysLinkToLastBuild: true,
+                keepAll: true,
+                reportDir: 'reports',
+                reportFiles: 'index.html',
+                reportName: 'Playwright HTML Report'
+            ])
+        }
+    }
+}
