@@ -1,7 +1,10 @@
 pipeline {
     agent any
 
-    options { timestamps() }
+    options {
+        timestampsSelect-String -Path jenkinsfile -Pattern "skipDefaultCheckout"()
+        skipDefaultCheckout()
+    }
 
     parameters {
         choice(name: 'TEST_SUITE', choices: ['web', 'data-driven'], description: 'Select the tests to run')
@@ -16,13 +19,16 @@ pipeline {
     stages {
         stage('Checkout') {
             steps {
-                checkout scm
+                deleteDir()
+                dir('para_bank') {
+                    checkout scm
+                }
             }
         }
         stage('Install dependencies') {
             steps {
                 powershell 'python -m venv venv'
-                powershell './venv/Scripts/python.exe -m pip install -r requirements.txt'
+                powershell './venv/Scripts/python.exe -m pip install -r para_bank/requirements.txt'
             }
         }
         stage('Install Playwright browser') {
@@ -50,7 +56,7 @@ pipeline {
                 keepAll: true,
                 reportDir: 'reports',
                 reportFiles: 'index.html',
-                reportName: 'Playwright HTML Report'
+                reportName: 'Playwright HTML Reports'
             ])
         }
     }
